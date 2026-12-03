@@ -16,18 +16,26 @@ A partir do modelo original, gera uma cópia com:
     Word exibe igual ao Google Docs;
   - opcional --compactar N: remove N linhas em branco do bloco da meta, uma de
     cada vez e sempre da maior sequência, para a meta caber em 1 página no Word;
-  - opcional --compactar-capa N: o mesmo na 1ª página (gráficos e tabelas).
+  - opcional --compactar-capa N: o mesmo na 1ª página (gráficos e tabelas);
+  - opcional --posicoes arquivo.json: fixa a posição das tabelas e imagens da
+    meta na página (passo 9), para textos longos não empurrarem/sobreporem
+    tabelas; substitui o --compactar;
+  - opcional --centralizar-graficos: ajusta a tabela dos gráficos da capa às
+    imagens de fundo atrás deles, centralizando cada gráfico no seu quadro (passo 10);
+  - fonte automática nos textos variáveis da meta (passo 8), escolhida em
+    src/utils/relatorio.js conforme o tamanho do texto.
     O Google Docs usa linhas mais baixas que o Word; por isso modelos feitos
     nele costumam precisar de alguns ajustes. Confira o resultado no Word.
 
 Uso (rode de novo sempre que editar o modelo original):
   python scripts/preparar-modelo-relatorio.py "public/modelos/modelo-relatorio(1).docx" public/modelos/relatorio.docx
   python scripts/preparar-modelo-relatorio.py public/modelos/modelo-relatorio3.docx public/modelos/relatorio3.docx
-  python scripts/preparar-modelo-relatorio.py public/modelos/modelo-relatorio4.docx public/modelos/relatorio4.docx --compactar 2
+  python scripts/preparar-modelo-relatorio.py public/modelos/modelo-relatorio4.docx public/modelos/relatorio4.docx --posicoes scripts/posicoes-relatorio4.json
   python scripts/preparar-modelo-relatorio.py public/modelos/modelo-relatorio5.docx public/modelos/relatorio5.docx --compactar 28 --compactar-capa 2
-  python scripts/preparar-modelo-relatorio.py public/modelos/modelo-relatorio6.docx public/modelos/relatorio6.docx --compactar 32 --compactar-capa 2
+  python scripts/preparar-modelo-relatorio.py public/modelos/modelo-relatorio6.docx public/modelos/relatorio6.docx --compactar-capa 2 --posicoes scripts/posicoes-relatorio6.json
+  python scripts/preparar-modelo-relatorio.py public/modelos/modelo-relatorio7.docx public/modelos/relatorio7.docx --compactar-capa 2 --posicoes scripts/posicoes-relatorio7.json --centralizar-graficos
 """
-import re, sys, zipfile
+import json, re, sys, zipfile
 
 args = sys.argv[1:]
 
@@ -41,8 +49,19 @@ def opcao(nome):
     return valor
 
 
+def opcao_texto(nome):
+    if nome not in args:
+        return None
+    k = args.index(nome)
+    valor = args[k + 1]
+    del args[k:k + 2]
+    return valor
+
+
+posicoes = opcao_texto("--posicoes")
 compactar = opcao("--compactar")
 compactar_capa = opcao("--compactar-capa")
+args = [a for a in args if a != "--centralizar-graficos"]
 origem, destino = args[0], args[1]
 zin = zipfile.ZipFile(origem)
 x = zin.read("word/document.xml").decode("utf-8")
@@ -208,6 +227,160 @@ def endireitar(m):
 
 
 x = re.sub(r"<w:drawing>.*?</w:drawing>", endireitar, x, flags=re.S)
+
+# 9) Opcional --posicoes arquivo.json: posições fixas na página para o bloco da meta.
+# Sem isso, as tabelas flutuantes do Google Docs ficam presas ao texto e uma
+# empurra a outra quando algum texto é longo (sobreposição e página extra).
+# O arquivo tem, em pontos e coordenadas da página (canto superior esquerdo):
+#   "tabelas":  [[x, y], ...]  uma por tabela do bloco, na ordem do documento
+#   "desenhos": [[x, y], ...]  uma por imagem do bloco presa ao parágrafo/coluna
+# As linhas em branco do bloco são removidas e entre tabelas fica só um
+# parágrafo mínimo, então nada mais desloca as tabelas.
+def fixar_posicoes(cfg):
+    global x
+    a = x.index("</w:p>", x.index("{{FOR m IN metas}}")) + len("</w:p>")
+    b = [m.start() for m in re.finditer(r"<w:p[ >]", x[:x.index("{{END-FOR m}}")])][-1]
+    bloco = x[a:b]
+    base = a
+    itens = [(t, s - base, e - base) for t, s, e in itens_do_corpo(x) if s >= a and e <= b]
+
+    tabelas = [it for it in itens if it[0] == "tbl"]
+    assert len(tabelas) == len(cfg["tabelas"]), f"o bloco tem {len(tabelas)} tabelas e o arquivo {len(cfg['tabelas'])}"
+    desenhos_cfg = iter(cfg.get("desenhos", []))
+
+    partes, primeiro = [], True
+    for k, (t, s, e) in enumerate(itens):
+        el = bloco[s:e]
+        if t == "tbl":
+            px, py = cfg["tabelas"][tabelas.index((t, s, e))]
+            novo = (f'<w:tblpPr w:leftFromText="0" w:rightFromText="0" w:topFromText="0" w:bottomFromText="0" '
+                    f'w:vertAnchor="page" w:horzAnchor="page" w:tblpX="{round(px * 20)}" w:tblpY="{round(py * 20)}"/>')
+            el = re.sub(r"<w:tblpPr[^>]*/>", novo, el, count=1)
+            if "<w:tblOverlap" not in el:
+                el = el.replace(novo, novo + '<w:tblOverlap w:val="overlap"/>', 1)
+            partes.append(el)
+            partes.append(paragrafo())
+        elif t == "p" and tem_conteudo(el):
+            def para_pagina(m):
+                d = m.group(0)
+                if not re.search(r'relativeFrom="(paragraph|column|line|margin)"', d):
+                    return d
+                dx, dy = next(desenhos_cfg)
+                d = re.sub(r'<wp:positionH relativeFrom="\w+">\s*<wp:posOffset>-?\d+</wp:posOffset>',
+                           f'<wp:positionH relativeFrom="page"><wp:posOffset>{round(dx * 12700)}</wp:posOffset>', d)
+                d = re.sub(r'<wp:positionV relativeFrom="\w+">\s*<wp:posOffset>-?\d+</wp:posOffset>',
+                           f'<wp:positionV relativeFrom="page"><wp:posOffset>{round(dy * 12700)}</wp:posOffset>', d)
+                return d
+            el = re.sub(r"<wp:anchor\b.*?</wp:anchor>", para_pagina, el, flags=re.S)
+            # parágrafo só com imagens: altura mínima (as imagens não ocupam linha)
+            if not textos(el).strip():
+                quebra = "<w:pageBreakBefore/>" if primeiro and "<w:pageBreakBefore/>" in el else ""
+                el = re.sub(r"<w:pPr>.*?</w:pPr>", "", el, count=1, flags=re.S)
+                el = re.sub(r"(<w:p\b[^>]*>)", r"\1" + PPR_MINIMO.replace("<w:pPr>", "<w:pPr>" + quebra), el, count=1)
+            partes.append(el)
+        primeiro = False
+    # parágrafos mínimos repetidos não são necessários
+    x = x[:a] + "".join(partes) + x[b:]
+
+
+if posicoes:
+    fixar_posicoes(json.load(open(posicoes, encoding="utf-8")))
+
+
+# 10) Opcional --centralizar-graficos: quando o parágrafo antes da tabela dos
+# gráficos tem dois quadros (imagens de fundo) lado a lado, a tabela passa a ter
+# as colunas exatamente sobre os quadros (quadro 1, espaço, quadro 2) e a linha
+# com a altura deles; o parágrafo dos quadros ganha altura exata igual ao
+# deslocamento vertical dos quadros, para a tabela começar no topo deles.
+# Assim cada gráfico fica centralizado no seu quadro.
+EMU_POR_TWIP = 635
+
+
+def centralizar_graficos():
+    global x
+    i = x.index("{{IMAGE grafico-rosca-atual}}")
+    t_ini = x.rindex("<w:tbl>", 0, i)
+    t_fim = x.index("</w:tbl>", i) + len("</w:tbl>")
+    p_ini = [m.start() for m in re.finditer(r"<w:p[ >]", x[:t_ini])][-1]
+    par = x[p_ini:t_ini]
+    quadros = [(int(h), int(v), int(cx), int(cy)) for h, v, cx, cy in re.findall(
+        r'<wp:positionH relativeFrom="column"><wp:posOffset>(-?\d+)</wp:posOffset></wp:positionH>'
+        r'<wp:positionV relativeFrom="paragraph"><wp:posOffset>(-?\d+)</wp:posOffset></wp:positionV>'
+        r'<wp:extent cx="(\d+)" cy="(\d+)"/>', par)]
+    assert len(quadros) == 2, f"esperava 2 quadros antes dos gráficos, achei {len(quadros)}"
+    (h1, v1, w1, a1), (h2, _, w2, _) = sorted(quadros)
+    tw = lambda emu: round(emu / EMU_POR_TWIP)
+
+    # parágrafo dos quadros: altura exata = deslocamento vertical dos quadros
+    par = re.sub(r'<wp:positionV relativeFrom="paragraph"><wp:posOffset>-?\d+</wp:posOffset>',
+                 f'<wp:positionV relativeFrom="paragraph"><wp:posOffset>{v1}</wp:posOffset>', par)
+    ppr = f'<w:pPr><w:spacing w:before="0" w:after="0" w:line="{tw(v1)}" w:lineRule="exact"/></w:pPr>'
+    par = re.sub(r"<w:pPr>.*?</w:pPr>", ppr, par, count=1, flags=re.S)
+
+    # tabela: colunas sobre os quadros e linha com a altura deles
+    tab = x[t_ini:t_fim]
+    larguras = [tw(w1), tw(h2 - h1 - w1), tw(w2)]
+    grade = "<w:tblGrid>" + "".join(f'<w:gridCol w:w="{l}"/>' for l in larguras) + "</w:tblGrid>"
+    tab = re.sub(r"<w:tblGridChange.*?</w:tblGridChange>", "", tab, flags=re.S)
+    tab = re.sub(r"<w:tblGrid>.*?</w:tblGrid>", grade, tab, count=1, flags=re.S)
+    tab = re.sub(r'<w:tblW w:w="[^"]*" w:type="dxa"/>', f'<w:tblW w:w="{sum(larguras)}" w:type="dxa"/>', tab)
+    tab = re.sub(r"<w:jc w:val=\"left\"/>", f'<w:jc w:val="left"/><w:tblInd w:w="{tw(h1)}" w:type="dxa"/>', tab, count=1)
+    tab = tab.replace("<w:tblLayout", '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLayout', 1)
+    tab = re.sub(r'<w:trHeight w:val="\d+" w:hRule="\w+"/>', f'<w:trHeight w:val="{tw(a1)}" w:hRule="exact"/>', tab)
+    celulas = re.findall(r"<w:tc>.*?</w:tc>", tab, re.S)
+    assert len(celulas) == 2
+
+    def ajustar(tc, largura):
+        tc = re.sub(r"<w:tcMar>.*?</w:tcMar>", "", tc, flags=re.S)
+        tc = tc.replace("<w:tcPr>", f'<w:tcPr><w:tcW w:w="{largura}" w:type="dxa"/>', 1)
+        tc = re.sub(r"<w:spacing [^>]*/>", '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>', tc)
+        return tc
+
+    vazia = re.sub(r"<w:p[ >].*</w:p>", "<w:p/>", ajustar(celulas[0], larguras[1]), flags=re.S)
+    nova = ajustar(celulas[0], larguras[0]) + vazia + ajustar(celulas[1], larguras[2])
+    tab = tab.replace(celulas[0] + celulas[1], nova, 1)
+    x = x[:p_ini] + par + tab + x[t_fim:]
+
+
+if "--centralizar-graficos" in sys.argv:
+    centralizar_graficos()
+
+
+# 8) Fonte automática nos textos de tamanho variável da meta: cada campo vira
+# 4 versões do mesmo trecho (100%, 85%, 72% e 60% do tamanho original), e só a
+# escolhida aparece: {{IF fonte-<campo>-<nível>}} ... {{END-IF}}.
+# O nível é calculado em src/utils/relatorio.js (ESCALAS_FONTE, CAMPOS_FONTE_AJUSTAVEL),
+# pelo tamanho do texto e pela capacidade do quadro no modelo.
+ESCALAS_FONTE = [1, 0.85, 0.72, 0.6]
+CAMPOS_FONTE_AJUSTAVEL = ["meta", "detalhamento", "indicador", "resultado-indicador-atual",
+                          "secretaria-responsavel", "plano"]
+RUN = r"<w:r(?: [^>]*)?>(?:(?!</w:r>).)*?</w:r>"
+
+
+def run_comando(texto):
+    return f'<w:r><w:t xml:space="preserve">{texto}</w:t></w:r>'
+
+
+def escalar_run(run, escala):
+    def tam(m):
+        meio_pontos = max(2, round(int(m.group(2)) * escala / 2) * 2)
+        return f'{m.group(1)}"{meio_pontos}"'
+    return re.sub(r'(<w:sz(?:Cs)? w:val=)"(\d+)"', tam, run)
+
+
+def fonte_ajustavel(m):
+    run = m.group(0)
+    campo = next((c for c in CAMPOS_FONTE_AJUSTAVEL if "{{" + c + "}}" in textos(run)), None)
+    if not campo or "<w:sz " not in run:
+        return run
+    return "".join(
+        run_comando(f"{{{{IF fonte-{campo}-{k}}}}}") + escalar_run(run, e) + run_comando("{{END-IF}}")
+        for k, e in enumerate(ESCALAS_FONTE)
+    )
+
+
+ini, fim = x.index("{{FOR m IN metas}}"), x.index("{{END-FOR m}}")
+x = x[:ini] + re.sub(RUN, fonte_ajustavel, x[ini:fim], flags=re.S) + x[fim:]
 
 zout = zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED)
 for item in zin.infolist():

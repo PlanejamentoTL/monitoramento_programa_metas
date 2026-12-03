@@ -1,4 +1,4 @@
-// Emissão do relatório .docx a partir dos modelos em public/modelos (relatorio4.docx e relatorio6.docx)
+// Emissão do relatório .docx a partir dos modelos em public/modelos (relatorio7.docx)
 //
 // Campos do modelo: {{nome-do-campo}} (pode ter hífen, como no Firestore).
 //  - Fora do loop: dados gerais (nome-plano, qtd-concluidas, gráficos...)
@@ -58,10 +58,52 @@ export function faseDaMeta(row) {
 }
 
 // Modelos disponíveis (gerados por scripts/preparar-modelo-relatorio.py)
+//   capacidade: quantos caracteres cabem em cada quadro da meta com a fonte
+//   original do modelo (medido no Word). Textos maiores usam uma fonte menor.
 export const MODELOS_RELATORIO = [
-  { arquivo: "relatorio4.docx", sufixo: "modelo4" },
-  { arquivo: "relatorio6.docx", sufixo: "modelo6" },
+  {
+    arquivo: "relatorio7.docx",
+    sufixo: "modelo7",
+    capacidade: { meta: 110, detalhamento: 200, indicador: 110, "resultado-indicador-atual": 30, "secretaria-responsavel": 45, plano: 50 },
+  },
 ];
+
+// Fonte automática: mesmas escalas e campos do passo 8 de scripts/preparar-modelo-relatorio.py
+export const ESCALAS_FONTE = [1, 0.85, 0.72, 0.6];
+export const CAMPOS_FONTE_AJUSTAVEL = [
+  "meta", "detalhamento", "indicador", "resultado-indicador-atual", "secretaria-responsavel", "plano",
+];
+// Cada quebra de linha ocupa aproximadamente o espaço desta quantidade de caracteres
+const CARACTERES_POR_QUEBRA = 25;
+const MAX_RESULTADO_SEMESTRE = 40;
+
+// Escolhe o tamanho de fonte de cada campo (fonte-<campo>-<nível> = true/false).
+// Se o texto não couber nem na menor fonte, é cortado com "…".
+export function ajustarFontes(meta, capacidade = {}) {
+  const m = { ...meta };
+  // Células da tabela "Resultados do Indicador" (sem fonte automática): texto curto
+  Object.keys(m).forEach((k) => {
+    if (/^resultado-indicador-\d{4}-[12]$/.test(k) && String(m[k]).length > MAX_RESULTADO_SEMESTRE) {
+      m[k] = String(m[k]).slice(0, MAX_RESULTADO_SEMESTRE - 1).trimEnd() + "…";
+    }
+  });
+  CAMPOS_FONTE_AJUSTAVEL.forEach((campo) => {
+    const cap = capacidade[campo] ?? Infinity;
+    const texto = String(m[campo] ?? "");
+    const tamanho = texto.length + (texto.match(/\n/g) || []).length * CARACTERES_POR_QUEBRA;
+    let nivel = ESCALAS_FONTE.findIndex((e) => tamanho <= cap / (e * e));
+    if (nivel === -1) {
+      nivel = ESCALAS_FONTE.length - 1;
+      const menor = ESCALAS_FONTE[nivel];
+      const max = Math.floor((cap / (menor * menor)) * (texto.length / tamanho));
+      m[campo] = texto.slice(0, max - 1).trimEnd() + "…";
+    }
+    ESCALAS_FONTE.forEach((_, k) => {
+      m[`fonte-${campo}-${k}`] = k === nivel;
+    });
+  });
+  return m;
+}
 
 // Campos de cada meta usados dentro do loop {{FOR m IN metas}}
 function dadosDaMeta(row, plano) {
@@ -108,10 +150,15 @@ function dadosDaMeta(row, plano) {
   return d;
 }
 
+// Dados com o tamanho de fonte de cada meta calculado para a capacidade do modelo
+export function dadosDoModelo(data, modelo) {
+  return { ...data, metas: data.metas.map((m) => ajustarFontes(m, modelo.capacidade)) };
+}
+
 const ordenarPorNumero = (a, b) =>
   String(a.numero ?? "").localeCompare(String(b.numero ?? ""), "pt-BR", { numeric: true });
 
-function montarDados(rows, plano, secretaria) {
+export function montarDados(rows, plano, secretaria) {
   const status = contarStatus(rows, PERIODO_ATUAL);
   const fases = [0, 0, 0, 0, 0, 0];
   rows.forEach((r) => fases[faseDaMeta(r)]++);
@@ -154,7 +201,7 @@ function montarDados(rows, plano, secretaria) {
 // dados gerais. Qualquer outro comando é executado normalmente.
 const NOME_CAMPO = /^[\p{L}\w-]+$/u;
 
-function runJs({ sandbox, ctx }) {
+export function runJs({ sandbox, ctx }) {
   const code = String(sandbox.__code__ ?? "").trim();
 
   if (NOME_CAMPO.test(code)) {
@@ -204,11 +251,13 @@ export async function emitirRelatorio(rows, plano, secretaria, modelos = MODELOS
 
     const report = await createReport({
       template,
-      data,
+      data: dadosDoModelo(data, modelo),
       cmdDelimiter: ["{{", "}}"],
       runJs,
       processLineBreaks: true,
       fixSmartQuotes: true,
+      // Planos grandes (ex.: PPA com 300+ metas) passam do limite padrão (1 milhão de passos)
+      maximumWalkingDepth: 20_000_000,
     });
 
     baixar(report, `relatorio-${plano}-${secretaria}-${hoje}${modelo.sufixo ? `-${modelo.sufixo}` : ""}.docx`);
