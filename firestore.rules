@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// Regras do Firestore do Programa de Metas.
+// Publicar em: Console do Firebase > Firestore Database > Regras (copiar e colar).
+//
+// - usuarios: cada um lê o próprio perfil; administradores leem e alteram todos.
+// - configuracoes: leitura livre (o semestre atual é público); só administradores alteram.
+//   Administrador = perfil com "nivel-acesso" == "administrador".
+// - demais coleções (planos/metas): leitura livre (o site de divulgação consulta
+//   sem login); gravação apenas por usuário logado e ativo.
+//   O Apps Script de importação usa conta de serviço e não passa por estas regras.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null;
+    }
+    function perfil() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+    function ativo() {
+      return logado()
+        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+        && perfil().ativo == true;
+    }
+    function admin() {
+      return ativo() && perfil()["nivel-acesso"] == "administrador";
+    }
+
+    match /usuarios/{uid} {
+      allow read: if (logado() && request.auth.uid == uid) || admin();
+      allow write: if admin();
+    }
+
+    match /configuracoes/{docId} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    match /{colecao}/{docId} {
+      // (as regras se somam: por isso "usuarios" é excluída aqui explicitamente)
+      allow read: if colecao != "usuarios";
+      allow write: if ativo() && colecao != "usuarios" && colecao != "configuracoes";
+    }
+  }
+}

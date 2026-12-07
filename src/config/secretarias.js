@@ -1,0 +1,20 @@
+// Nomes por extenso das secretarias (relatórios e página Configuração)
+export const NOMES_SECRETARIAS = {
+  Todas: "Todas as secretarias",
+  SEGOV: "Secretaria de Governo",
+  SMS: "Secretaria de Saúde",
+  Gabinete: "Gabinete",
+  SGI: "Secretaria de Gestão de Pessoas",
+  SEMEA: "Secretaria de Meio Ambiente e Agronegócio",
+  "SEMEA-AGRO": "Diretoria de Agronegócio",
+  "SEGOV-habitacao": "Diretoria de Habitação",
+  "SEGOV-HAB": "Diretoria de Habitação",
+  SEFIRC: "Secretaria de Finanças, Receita e Controle",
+  SEJUVEL: "Secretaria de Esporte, Juventude e Lazer",
+  SEDECT: "Secretaria de Desenvolvimento Econômico, Ciência e Tecnologia",
+  SEMEC: "Secretaria de Educação",
+  "SEMEC-Cultura": "Secretaria de Cultura",
+  SEINTRA: "Secretaria de Infraestrutura, Transporte e Trânsito",
+  "SEINTRA-TT": "Diretoria de Transporte e Trânsito",
+  SMAS: "Secretaria de Assistência Social",
+};

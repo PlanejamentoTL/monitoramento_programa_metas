@@ -1,19 +1,18 @@
 import React, { useEffect, useRef, useState,  useCallback  } from "react";
 import { useAuthLocal } from "../context/AuthContextLocal";
-import { useNavigate } from "react-router-dom";
 
 import EditPGModal from './pop-up_meta';
 import EditPlanos_geraisModal from './Pop_up_planos_gerais';
 import EditPPALDOModal from './pop-up-ldo-ppa';
 import EditPPAModal from './pop-up-ppa';
 import '../estilos/Home.css';
-import { MdOutlineExitToApp } from "react-icons/md";
+import NavBar from "../components/NavBar";
 import Footer from "./footer";
 import PainelMetas from "./PainelMetas";
 import { useDadosMetas, atualizarMeta, camposAlterados } from "../services/consultas";
 import { calcularPorcentagemExecucao } from "../utils/etapas";
 import { PERIODO_ATUAL } from "../config/periodoAtual";
-import { FaUserAlt, FaHouseUser, FaFileAlt, FaGlobeAmericas, FaCheckCircle, FaExclamationTriangle } from "react-icons/fa";
+import { FaCheckCircle, FaExclamationTriangle } from "react-icons/fa";
 import { isMetaCompleta } from "../utils/metaStatus";
 import { gerarPlanilha } from "../utils/planilha";
 
@@ -28,9 +27,8 @@ import { listItems, updateItem, uploadFile } from "../api";
 
 export default function Home() {
 
-  const { user, logout } = useAuthLocal();
+  const { user } = useAuthLocal();
 
-  const navigate = useNavigate();
 
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -239,18 +237,7 @@ const refresh = useCallback(async () => {
 };
 
 
-  function handleLogout() {
-    logout();
-    navigate("/login");
-  }
 
-  function verificaUsuario(){
-
-    if(user.secretaria === "SEGOV"){
-
-      setisAdmin(true); 
-    }
-  }
 
   const uploadParaDrive = async (file) => {
   return new Promise((resolve, reject) => {
@@ -283,61 +270,8 @@ const refresh = useCallback(async () => {
      
 
     
-      <div className="barra_lateral" >
+      <NavBar />
 
-        
-          <div >
-            <img className="logo_image"
-              src="https://i.ibb.co/CphSWNsZ/programa-metas-limpo-1.png"
-              alt="logo"
-            />
-          </div>
-      
-
-        <div className="menu-items">
-          
-      
-                <span className="link-name">
-                <span style={{marginRight: "2px"}}  >  <FaUserAlt /> </span>
-                  Olá, <span id="nome_usuario">{user?.nome || user?.email}</span>
-                </span>
-             
-                <span id="nome_secretaria" className="link-name">
-                 <span style={{marginRight: "2px"}} ><FaHouseUser /></span>
-                 {user?.secretaria}
-                </span>
-          
-                <span className="link-name2"  style={{ backgroundColor:"blue", color:"#FFF", width:"100%", padding:"5%", display:"flex", gap:"0.5rem", alignItems:"center", borderRadius:"5px"}} >
-                   <span style={{marginRight: "2px"}} ><FaFileAlt /></span>
-                  Atualização de Planos</span>
-
-              
-
-              {isAdmin && (
-
-                 <span className="link-name2" onClick={() => navigate("/visualizacao_geral")}>
-   <FaGlobeAmericas/> Visualização Geral
-</span>
-
-              )}
-
-        </div>
-
-        <div className="logout_div" >
-
-         <button className="LogoutButton" onClick={handleLogout}>
-                  <MdOutlineExitToApp />
-                  <i className="uil uil-signout" /> Logout
-          </button>
-
-          </div>
-
-      </div>
-
-    
-     
-
-     
       <div className="conteudo">
 
         

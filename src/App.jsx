@@ -5,6 +5,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./pages/Home";
 import LoginLocal from "./pages/LoginLocal";
 import VisualizacaoGeral from "./pages/visualizacaoGeral";
+import Configuracao from "./pages/Configuracao";
 
 
 export default function App() {
@@ -29,8 +30,18 @@ export default function App() {
           <Route
             path="/visualizacao_geral"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute admin>
                 <VisualizacaoGeral />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Configuração do sistema (semestre atual e usuários) - SEGOV */}
+          <Route
+            path="/configuracao"
+            element={
+              <ProtectedRoute admin>
+                <Configuracao />
               </ProtectedRoute>
             }
           />

@@ -51,6 +51,36 @@
    
 }
 
+/* Itens da barra lateral (NavBar): usuário, secretaria e links com o mesmo
+   recuo e espaçamento do ícone, para ficarem alinhados. O link ativo só
+   muda as cores, então o texto não se move ao selecionar. */
+.link-name,
+.link-name2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0 5%;
+    box-sizing: border-box;
+}
+
+.link-name2 {
+    padding: 5%;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.link-name svg,
+.link-name2 svg {
+    flex-shrink: 0;
+}
+
+.link-name2.ativo {
+    background-color: blue;
+    color: #FFF;
+    cursor: default;
+}
+
 .grafico-status {
   max-width: 400px;
   height: 300px;

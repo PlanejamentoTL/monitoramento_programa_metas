@@ -1,0 +1,127 @@
+/* Página Configuração (src/pages/Configuracao.jsx) */
+
+.config {
+    /* Mesmo azul do item selecionado da barra lateral (Home.css: .link-name2.ativo) */
+    --azul-projeto: blue;
+    padding: 2%;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    color: #121212;
+}
+
+.config-titulo {
+    margin: 0;
+}
+
+.config-secao {
+    background-color: #f8f9fa;
+    border-radius: 9px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.config-secao h2 {
+    margin: 0;
+}
+
+.config-ajuda {
+    margin: 0;
+    color: #555;
+    font-size: 0.95rem;
+}
+
+.config-linha,
+.config-cabecalho {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.config-cabecalho {
+    justify-content: space-between;
+}
+
+.config-select {
+    width: 260px;
+}
+
+.config-botao {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--azul-projeto);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 0.7rem 1.2rem;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.config-botao:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.config-botao-sec {
+    background: #fff;
+    color: var(--azul-projeto);
+    border: 1px solid var(--azul-projeto);
+    border-radius: 6px;
+    padding: 0.35rem 0.7rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.config-botao-sec:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.config-busca {
+    max-width: 420px;
+}
+
+.config-tabela-wrap {
+    overflow-x: auto;
+}
+
+.config-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+}
+
+.config-tabela th,
+.config-tabela td {
+    text-align: left;
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid #ddd;
+}
+
+.config-tabela th {
+    background-color: var(--azul-projeto);
+    color: #fff;
+}
+
+.config-tabela tr.inativo td {
+    color: #999;
+}
+
+.config-acoes {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.config-erro {
+    color: #dc3545;
+    margin: 0;
+}
+
+.config-modal {
+    width: min(520px, 94vw);
+}

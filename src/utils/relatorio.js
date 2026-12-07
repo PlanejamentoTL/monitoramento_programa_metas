@@ -6,6 +6,7 @@
 //  - Gráficos: {{IMAGE grafico-rosca-atual}} e {{IMAGE grafico-barra-evolucao}}
 import { createReport } from "docx-templates/lib/browser.js";
 import { PERIODO_ATUAL } from "../config/periodoAtual";
+import { NOMES_SECRETARIAS } from "../config/secretarias";
 import { contarStatus } from "./estatisticasStatus";
 import { graficoRoscaPNG, graficoEvolucaoPNG, TAMANHO_CM } from "./graficosRelatorio";
 import { NUMEROS_ETAPAS, campoEtapa, previsaoParaBR, calcularPorcentagemExecucao, formatarPeso } from "./etapas";
@@ -22,25 +23,7 @@ export const NOMES_PLANOS = {
   "base-teste": "Teste",
 };
 
-export const NOMES_SECRETARIAS = {
-  Todas: "Todas as secretarias",
-  SEGOV: "Secretaria de Governo",
-  SMS: "Secretaria de Saúde",
-  Gabinete: "Gabinete",
-  SGI: "Secretaria de Gestão de Pessoas",
-  SEMEA: "Secretaria de Meio Ambiente e Agronegócio",
-  "SEMEA-AGRO": "Diretoria de Agronegócio",
-  "SEGOV-habitacao": "Diretoria de Habitação",
-  "SEGOV-HAB": "Diretoria de Habitação",
-  SEFIRC: "Secretaria de Finanças, Receita e Controle",
-  SEJUVEL: "Secretaria de Esporte, Juventude e Lazer",
-  SEDECT: "Secretaria de Desenvolvimento Econômico, Ciência e Tecnologia",
-  SEMEC: "Secretaria de Educação",
-  "SEMEC-Cultura": "Secretaria de Cultura",
-  SEINTRA: "Secretaria de Infraestrutura, Transporte e Trânsito",
-  "SEINTRA-TT": "Diretoria de Transporte e Trânsito",
-  SMAS: "Secretaria de Assistência Social",
-};
+export { NOMES_SECRETARIAS };
 
 const VAZIO = "—";
 const txt = (v) => {

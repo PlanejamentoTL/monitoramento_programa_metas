@@ -31,6 +31,8 @@ export default function LoginLocal() {
       const map = {
         CREDENCIAIS_INVALIDAS: "Usuário ou senha incorretos.",
         USUARIO_INATIVO: "Usuário inativo. Fale com o administrador.",
+        SEM_PERFIL: "Usuário sem cadastro no sistema. Fale com o administrador.",
+        MUITAS_TENTATIVAS: "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
       };
       setError(map[res.error] || "Falha no login.");
     }
