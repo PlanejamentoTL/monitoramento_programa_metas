@@ -9,11 +9,11 @@ import '../estilos/Home.css';
 import NavBar from "../components/NavBar";
 import Footer from "./footer";
 import PainelMetas from "./PainelMetas";
-import { useDadosMetas, atualizarMeta, camposAlterados } from "../services/consultas";
+import { useDadosMetas, atualizarMeta, camposAlterados, salvarRascunhoMeta, apagarRascunho, metaComRascunho, semRascunho } from "../services/consultas";
 import { calcularPorcentagemExecucao } from "../utils/etapas";
 import { PERIODO_ATUAL } from "../config/periodoAtual";
 import { FaCheckCircle, FaExclamationTriangle } from "react-icons/fa";
-import { isMetaCompleta } from "../utils/metaStatus";
+import { isMetaCompleta, temRascunho } from "../utils/metaStatus";
 import { gerarPlanilha } from "../utils/planilha";
 
 
@@ -37,6 +37,7 @@ export default function Home() {
   const [isModalPPAOpen, setIsModalPPAOpen] = useState(false);
   const [selected, setSelected] = useState({});
   const [saving, setSaving] = useState(false);
+  const [salvandoRascunho, setSalvandoRascunho] = useState(false);
   const [secretariaSelecionada, setsecretariaSelecionada] = useState(user.secretaria);
   const [plano, setPlano] = useState("plano-governo");
   const [isAdmin, setisAdmin] = useState(false);
@@ -60,16 +61,20 @@ useEffect(()=> {
 }, [user]);
 
 
+const metaAoAbrir = useRef(null);
+
 function openModal(row) {
   // Plano de Governo e planos gerais: a porcentagem de execução é sempre
   // recalculada a partir das 5 etapas (soma dos pesos das etapas "Concluída").
   // PPA e LDO não possuem esse campo.
   const temPorcentagem = plano !== "plano-plurianual" && plano !== "ldo-2026";
-  setSelected(
-    temPorcentagem
-      ? { ...row, "porcentagem-execucao": calcularPorcentagemExecucao(row) }
-      : row
-  );
+  // Se houver rascunho salvo, o modal abre com os valores dele
+  const meta = metaComRascunho(row);
+  const inicial = temPorcentagem
+    ? { ...meta, "porcentagem-execucao": calcularPorcentagemExecucao(meta) }
+    : meta;
+  metaAoAbrir.current = inicial; // para saber, ao fechar, se algo foi alterado
+  setSelected(inicial);
   // Deve bater com o 'value' do <select>
   if (plano === "plano-governo") {
      setIsModalOpen(true);
@@ -88,6 +93,39 @@ function openModal(row) {
      setIsModalplanosOpen(true);
   }
 }
+
+  // "Salvar rascunho": grava o que foi preenchido sem enviar a meta (ela
+  // continua pendente até "Salvar Alterações")
+  async function onSaveDraft() {
+    const ok = window.confirm(
+      "As informações preenchidas serão registradas como rascunho.\n\n" +
+        "Atenção: a meta ainda NÃO será enviada e continuará marcada como pendente. " +
+        "Para enviar a meta, é necessário clicar em \"Salvar Alterações\"."
+    );
+    if (!ok) return;
+    try {
+      setSalvandoRascunho(true);
+      const original = rows.find((r) => r.id === selected.id) || {};
+      const campos = camposAlterados(semRascunho(original), selected);
+      const dados = await salvarRascunhoMeta(plano, selected.id, campos, user.nome || "Anônimo");
+      setRows((prevRows) =>
+        prevRows.map((item) => (item.id === selected.id ? { ...item, ...dados } : item))
+      );
+      closeModal(); // fecha o modal após registrar o rascunho
+    } catch (error) {
+      console.error("Erro ao salvar rascunho:", error);
+      alert("Erro ao salvar rascunho: " + error.message);
+    } finally {
+      setSalvandoRascunho(false);
+    }
+  }
+
+  // Botão X dos modais: pede confirmação se houver alterações não salvas
+  function fecharModalConfirmando() {
+    const alterados = Object.keys(camposAlterados(metaAoAbrir.current || {}, selected));
+    if (alterados.length && !window.confirm("Há alterações não salvas nesta meta. Deseja fechar mesmo assim e descartá-las?")) return;
+    closeModal();
+  }
 
   function closeModal() {
     setIsModalOpen(false);
@@ -116,6 +154,7 @@ async function onSave() {
     const original = rows.find((r) => r.id === selected.id) || {};
     const dadosAtualizados = {
       ...camposAlterados(original, selected),
+      ...apagarRascunho(),
       "data-ultima-atualizacao": new Date().toLocaleString("pt-BR"),
       "responsavel-ultima-atualizacao": user.nome || "Anônimo",
     };
@@ -126,7 +165,7 @@ async function onSave() {
 
     /*Para que a lista de metas na tela atualize sem precisar dar reload*/
     setRows(prevRows => 
-      prevRows.map(item => item.id === selected.id ? { ...item, ...dadosAtualizados } : item)
+      prevRows.map(item => item.id === selected.id ? semRascunho({ ...item, ...dadosAtualizados }) : item)
     );
    
       alert("Atualizado com sucesso!");
@@ -379,7 +418,9 @@ const refresh = useCallback(async () => {
     ) : (
       <FaExclamationTriangle
         className="meta-status-icon meta-status-pendente"
-        title="Campo do semestre atual pendente"
+        title={temRascunho(row)
+          ? "Rascunho salvo: clique em \"Salvar Alterações\" na meta para enviá-la"
+          : "Campo do semestre atual pendente"}
       />
     )}
      </div> 
@@ -408,7 +449,9 @@ const refresh = useCallback(async () => {
   isOpen={isModalOpen}
   meta={selected}
   loading={saving}
-  onClose={closeModal}
+  onClose={fecharModalConfirmando}
+  onSaveDraft={onSaveDraft}
+  loadingDraft={salvandoRascunho}
   onChangeField={onChangeField}
   onSave={onSave}
   uploadParaDrive={uploadParaDrive}
@@ -419,7 +462,9 @@ const refresh = useCallback(async () => {
   isOpen={isModalplanosOpen}
   meta={selected}
   loading={saving}
-  onClose={closeModal}
+  onClose={fecharModalConfirmando}
+  onSaveDraft={onSaveDraft}
+  loadingDraft={salvandoRascunho}
   onChangeField={onChangeField}
   onSave={onSave}
   uploadParaDrive={uploadParaDrive}
@@ -431,7 +476,9 @@ const refresh = useCallback(async () => {
   isOpen={isModalPPALDOOpen}
   meta={selected}
   loading={saving}
-  onClose={closeModal}
+  onClose={fecharModalConfirmando}
+  onSaveDraft={onSaveDraft}
+  loadingDraft={salvandoRascunho}
   onChangeField={onChangeField}
   onSave={onSave}
   uploadParaDrive={uploadParaDrive}
@@ -443,7 +490,9 @@ const refresh = useCallback(async () => {
   isOpen={isModalPPAOpen}
   meta={selected}
   loading={saving}
-  onClose={closeModal}
+  onClose={fecharModalConfirmando}
+  onSaveDraft={onSaveDraft}
+  loadingDraft={salvandoRascunho}
   onChangeField={onChangeField}
   onSave={onSave}
   uploadParaDrive={uploadParaDrive}

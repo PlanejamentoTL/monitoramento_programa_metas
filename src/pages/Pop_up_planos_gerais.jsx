@@ -1,6 +1,6 @@
 // components/EditPGModal.jsx
 import React, { useMemo, useState } from "react";
-import { MdClose } from "react-icons/md";
+import { MdClose, MdSave, MdDescription } from "react-icons/md";
 import '../estilos/pop-up.css';
 import { PERIODO_ATUAL } from "../config/periodoAtual";
 import EtapasMeta from "../components/EtapasMeta";
@@ -24,6 +24,8 @@ export default function EditPlanosGeraisModal({
   onClose,
   onChangeField,
   onSave,
+  onSaveDraft,
+  loadingDraft = false,
    uploadParaDrive,
   plano,
 }) {
@@ -102,7 +104,6 @@ export default function EditPlanosGeraisModal({
     ...anos.map((a) => ({ key: `meta-indicador-${a}`, label: `Meta Indicador ${a}` })),
     { key: `resultado-indicador-${PERIODO_ATUAL}`, label: `Resultado Indicador ${PERIODO_ATUAL}` },
     ...anos.map((a) => ({ key: `meta-financeira-${a}`, label: `Meta Financeira ${a}` })),
-    { key: "plano-acao", label: "Plano de ação" },
   ];
 
   function handleSave() {
@@ -115,17 +116,38 @@ export default function EditPlanosGeraisModal({
   }
 
   return (
-    <div id="popup-container-PG" className="popup-overlay" onClick={onClose}>
+    <div id="popup-container-PG" className="popup-overlay">
+      {/* Clicar fora não fecha o modal (evita perder o que foi preenchido); só o botão X fecha */}
       <div className="popup" onClick={(e) => e.stopPropagation()}>
         <AvisoValidacao resultado={aviso} onFechar={() => setAviso(null)} />
         {/* Cabeçalho fixo */}
         <div className="popup-header">
           <h2>Editar Dados - Planos gerais</h2>
-          <button className="button_close" type="button" onClick={onClose}>
+          <div className="popup-header-acoes">
+            <button
+              className="btn-salvar-header"
+              type="button"
+              onClick={handleSave}
+              disabled={loading || loadingDraft}
+              title="Valida e envia a meta"
+            >
+              <MdSave /> {loading ? "Salvando..." : "Salvar Alterações"}
+            </button>
+            <button
+              className="btn-rascunho"
+              type="button"
+              onClick={onSaveDraft}
+              disabled={loading || loadingDraft}
+              title="Registra o que foi preenchido sem enviar a meta"
+            >
+              <MdDescription /> {loadingDraft ? "Registrando..." : "Registrar Rascunho"}
+            </button>
+            <button className="button_close" type="button" onClick={onClose}>
            
                 <MdClose />
           
           </button>
+          </div>
         </div>
 
         {/* Conteúdo rolagem */}
@@ -319,18 +341,6 @@ export default function EditPlanosGeraisModal({
           <br />
           <br />
 
-         <div className="campo">
-              <label>Plano de ação:</label>
-              <br />
-              <br />
-              <input
-                id="plano_acao"
-                className="campo_input"
-              
-                value={gv("plano-acao")}
-                onChange={(e) => handleChange("plano-acao", e.target.value)}
-              />
-            </div>
 
          
 
@@ -382,20 +392,6 @@ export default function EditPlanosGeraisModal({
             <span>Responsável: {gv("responsavel-ultima-atualizacao")}</span>
              <br/>
             <br/>
-
-       
-
-          <button
-            id="btnsalvar"
-            type="button"
-            onClick={handleSave}
-            className={loading ? "loading" : ""}
-            disabled={loading}
-          >
-            <i className="uil uil-save"> </i>  {loading ? "Salvando..." : "Salvar Alterações"}
-          </button>
-
-          {loading && <div className="loader"></div>}
         </div>
       </div>
     </div>

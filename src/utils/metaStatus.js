@@ -6,9 +6,16 @@ import { PERIODO_ATUAL } from "../config/periodoAtual";
 //   então usa o status do semestre atual (vazio == opção "Selecionar"), além
 //   dos campos de porcentagem de execução e previsão de conclusão.
 // - PPA e LDO: usam o resultado do indicador do semestre atual.
-// - Demais planos (planos gerais): usam o campo único "plano de ação", além
-//   dos campos de porcentagem de execução e previsão de conclusão.
+// - Demais planos (planos gerais): usam o status do semestre atual (o campo
+//   "plano de ação" saiu do modal), além da porcentagem de execução e da
+//   previsão de conclusão.
+// Meta com rascunho salvo (ainda não enviada por "Salvar Alterações") é
+// sempre considerada pendente.
+export const temRascunho = (row) => Boolean(row?.rascunho || row?.["rascunho-atualizado-em"]);
+
 export function isMetaCompleta(row, plano) {
+  if (temRascunho(row)) return false;
+
   const porcentagemExecucao = String(row?.["porcentagem-execucao"] ?? "").trim();
   const previsaoConclusao = String(row?.["data-conclusao"] ?? "").trim();
 
@@ -22,6 +29,6 @@ export function isMetaCompleta(row, plano) {
     return resultado !== "";
   }
 
-  const planoAcao = String(row?.["plano-acao"] ?? "").trim();
-  return planoAcao !== "" && porcentagemExecucao !== "" && previsaoConclusao !== "";
+  const status = String(row?.[`status-${PERIODO_ATUAL}`] ?? "").trim();
+  return status !== "" && porcentagemExecucao !== "" && previsaoConclusao !== "";
 }
