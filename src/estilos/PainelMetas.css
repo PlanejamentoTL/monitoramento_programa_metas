@@ -46,3 +46,11 @@
 /* Gráfico de evolução: sem efeito de zoom no hover, para não atrapalhar o tooltip */
 .bento-card-estatico:hover { transform: none; }
 .grafico-evolucao { position: relative; height: 320px; width: 100%; }
+
+/* Com metas financeiras (planos gerais, PPA, LDO): evolução + soma financeira lado a lado, com a mesma largura */
+.bento-grid-financeiro {
+  grid-template-areas:
+    "box-1 box-1 box-1 box-2 box-3 box-4"
+    "box-1 box-1 box-1 box-5 box-6 box-8"
+    "box-7 box-7 box-7 box-9 box-9 box-9";
+}

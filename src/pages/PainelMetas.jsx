@@ -13,6 +13,7 @@ import ChartDataLabels from "chartjs-plugin-datalabels";
 import "../estilos/PainelMetas.css";
 import { PERIODO_ATUAL } from "../config/periodoAtual";
 import { STATUS, SEM_STATUS, semestresDoPlano } from "../utils/estatisticasStatus";
+import { somarMetasFinanceiras, formatarReal, formatarRealCurto } from "../utils/metaFinanceira";
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend, ChartDataLabels);
 
@@ -110,6 +111,49 @@ const statusCount = useMemo(() => {
     },
   };
 
+  // Meta financeira: soma dos valores anuais de todas as metas exibidas
+  const financeiro = useMemo(() => somarMetasFinanceiras(rows), [rows]);
+  const temFinanceiro = financeiro.anos.length > 0;
+
+  const financeiroData = {
+    labels: financeiro.anos,
+    datasets: [
+      {
+        label: "Meta financeira",
+        data: financeiro.totais,
+        backgroundColor: "#0060a3",
+        maxBarThickness: 48,
+      },
+    ],
+  };
+
+  const financeiroOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { top: 24 } },
+    scales: {
+      x: { grid: { display: false } },
+      y: {
+        beginAtZero: true,
+        grid: { color: "rgba(0,0,0,0.06)" },
+        ticks: { callback: (v) => formatarRealCurto(v) },
+      },
+    },
+    plugins: {
+      legend: { display: false },
+      datalabels: {
+        anchor: "end",
+        align: "end",
+        color: "#000",
+        font: { weight: "bold" },
+        formatter: (v) => (v ? formatarRealCurto(v) : ""),
+      },
+      tooltip: {
+        callbacks: { label: (ctx) => ` ${formatarReal(ctx.parsed.y)}` },
+      },
+    },
+  };
+
   const chartOptions = {
     plugins: {
       legend: { position: "bottom" },
@@ -131,7 +175,7 @@ const statusCount = useMemo(() => {
     <div className="painel-metas">
       <h3>Painel de Monitoramento</h3>
 
-      <div className="bento-grid">
+      <div className={temFinanceiro ? "bento-grid bento-grid-financeiro" : "bento-grid"}>
         {/* Gráfico */}
         <div className="bento-card"  style={{ gridArea: "box-1" }} >
           <div className="grafico-status">
@@ -176,6 +220,16 @@ const statusCount = useMemo(() => {
             <p>Sem semestres com status para exibir.</p>
           )}
         </div>
+
+        {/* Soma das metas financeiras por ano (planos gerais, PPA e LDO) */}
+        {temFinanceiro && (
+          <div className="bento-card bento-card-estatico" style={{ gridArea: "box-9" }}>
+            <h4>Meta financeira por ano (soma das metas)</h4>
+            <div className="grafico-evolucao">
+              <Bar data={financeiroData} options={financeiroOptions} />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
