@@ -201,3 +201,20 @@
 .etapas-tipo label { font-weight: bold; }
 .etapas-tipo .campo_input { padding-top: 0; padding-left: 6px; }
 .etapas-lista--inativa { opacity: 0.45; pointer-events: none; user-select: none; }
+
+/* Cabeçalho dos modais de meta: "Salvar rascunho" ao lado do X */
+.popup-header-acoes { display: flex; align-items: center; gap: 0.5rem; }
+.btn-rascunho {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  height: 40px; padding: 0 14px;
+  background: #fff; color: #007BFF; border: 1px solid #007BFF; border-radius: 4px; /* = botão X (10% de 40px) */
+  cursor: pointer; font-size: 0.95rem;
+}
+.btn-rascunho:disabled { opacity: .5; cursor: default; }
+.btn-salvar-header {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  height: 40px; padding: 0 14px;
+  background: #007BFF; color: #fff; border: 1px solid #007BFF; border-radius: 4px; /* = botão X (10% de 40px) */
+  cursor: pointer; font-size: 0.95rem;
+}
+.btn-salvar-header:disabled { opacity: .5; cursor: default; }

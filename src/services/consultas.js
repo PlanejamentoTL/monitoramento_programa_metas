@@ -6,6 +6,7 @@ import {
   query,
   updateDoc,
   where,
+  deleteField,
 } from "firebase/firestore";
 import { useEffect, useState } from "react";
 
@@ -83,4 +84,38 @@ export function useDadosMetas(plano, secretaria) {
   }, [plano, secretaria]);
 
   return { rows, setRows, loading, error };
+}
+
+// ---------- Rascunho da meta ----------
+// "Salvar rascunho" grava o que foi preenchido no modal no campo "rascunho" do
+// documento, SEM alterar os campos oficiais da meta. A meta continua pendente
+// (aviso de pendência na lista) até o usuário clicar em "Salvar Alterações",
+// que grava os campos oficiais e apaga o rascunho.
+export const CAMPOS_RASCUNHO = ["rascunho", "rascunho-atualizado-em", "rascunho-responsavel"];
+
+export async function salvarRascunhoMeta(plano, id, campos, responsavel) {
+  const dados = {
+    rascunho: campos,
+    "rascunho-atualizado-em": new Date().toLocaleString("pt-BR"),
+    "rascunho-responsavel": responsavel,
+  };
+  await updateDoc(doc(db, plano, id), dados);
+  return dados;
+}
+
+// Campos a incluir no updateDoc do "Salvar Alterações" para apagar o rascunho
+export const apagarRascunho = () => Object.fromEntries(CAMPOS_RASCUNHO.map((k) => [k, deleteField()]));
+
+// Valores da meta com o rascunho aplicado por cima (para abrir o modal)
+export function metaComRascunho(row = {}) {
+  const base = { ...row };
+  CAMPOS_RASCUNHO.forEach((k) => delete base[k]);
+  return { ...base, ...(row.rascunho || {}) };
+}
+
+// Versão local (lista na tela) da meta depois do "Salvar Alterações"
+export function semRascunho(row = {}) {
+  const r = { ...row };
+  CAMPOS_RASCUNHO.forEach((k) => delete r[k]);
+  return r;
 }

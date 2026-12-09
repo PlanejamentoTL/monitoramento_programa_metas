@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { MdClose } from "react-icons/md";
+import { MdClose, MdSave, MdDescription } from "react-icons/md";
 import "../estilos/pop-up.css";
 import EtapasMeta from "../components/EtapasMeta";
 import DocumentoComprobatorio from "../components/DocumentoComprobatorio";
@@ -13,6 +13,8 @@ export default function EditPGModal({
   onClose,
   onChangeField,
   onSave,
+  onSaveDraft,
+  loadingDraft = false,
   uploadParaDrive,
 }) {
 
@@ -45,15 +47,36 @@ export default function EditPGModal({
   }
 
   return (
-    <div id="popup-container-PG" className="popup-overlay" onClick={onClose}>
+    <div id="popup-container-PG" className="popup-overlay">
+      {/* Clicar fora não fecha o modal (evita perder o que foi preenchido); só o botão X fecha */}
       <div className="popup" onClick={(e) => e.stopPropagation()}>
         <AvisoValidacao resultado={aviso} onFechar={() => setAviso(null)} />
         {/* Cabeçalho */}
         <div className="popup-header">
           <h2>Editar Dados - Plano de Governo</h2>
-          <button className="button_close" type="button" onClick={onClose}>
+          <div className="popup-header-acoes">
+            <button
+              className="btn-salvar-header"
+              type="button"
+              onClick={handleSave}
+              disabled={loading || loadingDraft}
+              title="Valida e envia a meta"
+            >
+              <MdSave /> {loading ? "Salvando..." : "Salvar Alterações"}
+            </button>
+            <button
+              className="btn-rascunho"
+              type="button"
+              onClick={onSaveDraft}
+              disabled={loading || loadingDraft}
+              title="Registra o que foi preenchido sem enviar a meta"
+            >
+              <MdDescription /> {loadingDraft ? "Registrando..." : "Registrar Rascunho"}
+            </button>
+            <button className="button_close" type="button" onClick={onClose}>
             <MdClose />
           </button>
+          </div>
         </div>
 
         {/* Conteúdo */}
@@ -314,20 +337,6 @@ export default function EditPGModal({
               <span> {gv("responsavel-ultimo-envio")}</span>
             </div>
           </div>
-
-          {/* Botão de salvar */}
-          <button
-            id="btnsalvar"
-            type="button"
-            onClick={handleSave}
-            className={loading ? "loading" : ""}
-            disabled={loading}
-          >
-            <i className="uil uil-save"></i>{" "}
-            {loading ? "Salvando..." : "Salvar Alterações"}
-          </button>
-
-          {loading && <div className="loader"></div>}
         </div>
       </div>
     </div>
