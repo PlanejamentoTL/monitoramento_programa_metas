@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { MdClose, MdSave, MdDescription } from "react-icons/md";
+import { useEdicaoGeral, ValorEditavel, CampoSecretaria } from "../components/EdicaoGeral";
 import "../estilos/pop-up.css";
 import EtapasMeta from "../components/EtapasMeta";
 import DocumentoComprobatorio from "../components/DocumentoComprobatorio";
@@ -17,6 +18,7 @@ export default function EditPGModal({
   loadingDraft = false,
   uploadParaDrive,
 }) {
+  const edicaoGeral = useEdicaoGeral(); // página "Edição Geral": tudo editável
 
   const [aviso, setAviso] = useState(null);
   if (!isOpen) return null;
@@ -38,6 +40,11 @@ export default function EditPGModal({
   ];
 
   function handleSave() {
+    // Edição Geral: salva direto, sem verificar campos obrigatórios
+    if (edicaoGeral) {
+      onSave?.();
+      return;
+    }
     const resultado = validarMeta(meta, { campos: camposObrigatorios });
     if (!resultado.ok) {
       setAviso(resultado);
@@ -64,15 +71,17 @@ export default function EditPGModal({
             >
               <MdSave /> {loading ? "Salvando..." : "Salvar Alterações"}
             </button>
-            <button
-              className="btn-rascunho"
-              type="button"
-              onClick={onSaveDraft}
-              disabled={loading || loadingDraft}
-              title="Registra o que foi preenchido sem enviar a meta"
-            >
-              <MdDescription /> {loadingDraft ? "Registrando..." : "Registrar Rascunho"}
-            </button>
+            {!edicaoGeral && (
+              <button
+                className="btn-rascunho"
+                type="button"
+                onClick={onSaveDraft}
+                disabled={loading || loadingDraft}
+                title="Registra o que foi preenchido sem enviar a meta"
+              >
+                <MdDescription /> {loadingDraft ? "Registrando..." : "Registrar Rascunho"}
+              </button>
+            )}
             <button className="button_close" type="button" onClick={onClose}>
             <MdClose />
           </button>
@@ -81,25 +90,26 @@ export default function EditPGModal({
 
         {/* Conteúdo */}
         <div className="popup-content">
+          <CampoSecretaria meta={meta} onChange={handleChange} />
           <br />
 
           {/* Cabeçalho da meta - IDs ajustados para os campos do Firestore */}
           <div className="destaque">
             <div className="activity-data">
-              <h1>{gv("numero")}</h1>
+              <ValorEditavel as="h1" campo="numero" meta={meta} onChange={handleChange} />
               <h1 className="descricao">-</h1>
-              <h3>{gv("objetivo")}</h3>
+              <ValorEditavel as="h3" campo="objetivo" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="campo">
               <h4><i className="uil-bullseye"></i> Objetivo:</h4>
               
-              <span>{gv("objetivo")}</span>
+              <ValorEditavel as="span" campo="objetivo" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="campo">
               <h4><i className="uil-link"></i> ODS Vinculados:</h4>
-              <span>{gv("ods-vinculados")}</span>
+              <ValorEditavel as="span" campo="ods-vinculados" meta={meta} onChange={handleChange} />
             </div>
           </div>
 
@@ -121,7 +131,7 @@ export default function EditPGModal({
               className="campo_input"
               value={gv("status-2025-1")}
               onChange={(e) => handleChange("status-2025-1", e.target.value)}
-              disabled
+              disabled={!edicaoGeral}
             >
               <option value="">Selecionar</option>
               <option value="Concluída">Concluída</option>
@@ -140,7 +150,7 @@ export default function EditPGModal({
               className="campo_input"
               value={gv("status-2025-2")}
               onChange={(e) => handleChange("status-2025-2", e.target.value)}
-              disabled
+              disabled={!edicaoGeral}
             >
               <option value="">Selecionar</option>
               <option value="Concluída">Concluída</option>
@@ -159,7 +169,7 @@ export default function EditPGModal({
               className="campo_input"
               value={gv("status-2026-1")}
               onChange={(e) => handleChange("status-2026-1", e.target.value)}
-              disabled
+              disabled={!edicaoGeral}
             >
               <option value="">Selecionar</option>
               <option value="Concluída">Concluída</option>
@@ -199,7 +209,7 @@ export default function EditPGModal({
               className="campo_input"
               value={gv("status-2027-1")}
               onChange={(e) => handleChange("status-2027-1", e.target.value)}
-              disabled
+              disabled={!edicaoGeral}
             >
               <option value="">Selecionar</option>
               <option value="Concluída">Concluída</option>
@@ -218,7 +228,7 @@ export default function EditPGModal({
               className="campo_input"
               value={gv("status-2027-2")}
               onChange={(e) => handleChange("status-2027-2", e.target.value)}
-              disabled
+              disabled={!edicaoGeral}
             >
               <option value="">Selecionar</option>
               <option value="Concluída">Concluída</option>
@@ -237,7 +247,7 @@ export default function EditPGModal({
               className="campo_input"
               value={gv("status-2028-1")}
               onChange={(e) => handleChange("status-2028-1", e.target.value)}
-              disabled
+              disabled={!edicaoGeral}
             >
               <option value="">Selecionar</option>
               <option value="Concluída">Concluída</option>
@@ -256,7 +266,7 @@ export default function EditPGModal({
               className="campo_input"
               value={gv("status-2028-2")}
               onChange={(e) => handleChange("status-2028-2", e.target.value)}
-              disabled
+              disabled={!edicaoGeral}
             >
               <option value="">Selecionar</option>
               <option value="Concluída">Concluída</option>

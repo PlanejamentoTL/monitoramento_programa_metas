@@ -218,3 +218,7 @@
   cursor: pointer; font-size: 0.95rem;
 }
 .btn-salvar-header:disabled { opacity: .5; cursor: default; }
+
+/* Edição Geral: campos que normalmente são só leitura */
+.campo-edicao-geral { width: 100%; box-sizing: border-box; font: inherit; }
+textarea.campo-edicao-geral { resize: vertical; }

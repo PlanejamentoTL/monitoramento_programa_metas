@@ -8,7 +8,17 @@ export const MSG_DOCUMENTO = "Anexe um documento comprobatório";
 
 const vazio = (v) => String(v ?? "").trim() === "";
 
+// TEMPORÁRIO: secretarias dispensadas do documento comprobatório.
+// Para voltar a exigir, basta esvaziar esta lista.
+export const SECRETARIAS_SEM_DOCUMENTO_OBRIGATORIO = ["SEMEC"];
+
+const dispensadaDeDocumento = (meta) =>
+  SECRETARIAS_SEM_DOCUMENTO_OBRIGATORIO.includes(
+    String(meta?.["secretaria-responsavel"] ?? "").trim().toUpperCase()
+  );
+
 export function documentoObrigatorio(meta) {
+  if (dispensadaDeDocumento(meta)) return false;
   return STATUS_EXIGEM_DOCUMENTO.includes(meta?.[`status-${PERIODO_ATUAL}`]);
 }
 

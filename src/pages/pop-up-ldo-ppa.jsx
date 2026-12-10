@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { MdClose, MdSave, MdDescription } from "react-icons/md";
+import { useEdicaoGeral, ValorEditavel, CampoSecretaria } from "../components/EdicaoGeral";
 import "../estilos/pop-up.css";
 import { PERIODO_ATUAL } from "../config/periodoAtual";
 import EtapasMeta from "../components/EtapasMeta";
@@ -18,6 +19,7 @@ export default function EditPPALDOModal({
   loadingDraft = false,
   uploadParaDrive,
 }) {
+  const edicaoGeral = useEdicaoGeral(); // página "Edição Geral": tudo editável
 
   const [aviso, setAviso] = useState(null);
   if (!isOpen) return null;
@@ -44,6 +46,11 @@ export default function EditPPALDOModal({
   ];
 
   function handleSave() {
+    // Edição Geral: salva direto, sem verificar campos obrigatórios
+    if (edicaoGeral) {
+      onSave?.();
+      return;
+    }
     const resultado = validarMeta(meta, { campos: camposObrigatorios });
     if (!resultado.ok) {
       setAviso(resultado);
@@ -70,15 +77,17 @@ export default function EditPPALDOModal({
             >
               <MdSave /> {loading ? "Salvando..." : "Salvar Alterações"}
             </button>
-            <button
-              className="btn-rascunho"
-              type="button"
-              onClick={onSaveDraft}
-              disabled={loading || loadingDraft}
-              title="Registra o que foi preenchido sem enviar a meta"
-            >
-              <MdDescription /> {loadingDraft ? "Registrando..." : "Registrar Rascunho"}
-            </button>
+            {!edicaoGeral && (
+              <button
+                className="btn-rascunho"
+                type="button"
+                onClick={onSaveDraft}
+                disabled={loading || loadingDraft}
+                title="Registra o que foi preenchido sem enviar a meta"
+              >
+                <MdDescription /> {loadingDraft ? "Registrando..." : "Registrar Rascunho"}
+              </button>
+            )}
             <button className="button_close" type="button" onClick={onClose}>
             <MdClose />
           </button>
@@ -87,40 +96,41 @@ export default function EditPPALDOModal({
 
         {/* Conteúdo */}
         <div className="popup-content">
+          <CampoSecretaria meta={meta} onChange={handleChange} />
           <br />
 
           {/* Cabeçalho da meta - IDs ajustados para os campos do Firestore */}
           <div className="destaque">
             <div className="activity-data">
-              <h1>{gv("numero")}</h1>
+              <ValorEditavel as="h1" campo="numero" meta={meta} onChange={handleChange} />
               <h1 className="descricao">-</h1>
-              <h3>{gv("meta")}</h3>
+              <ValorEditavel as="h3" campo="meta" meta={meta} onChange={handleChange} />
             </div>
 
 
             <div className="campo">
               <h4><i className="uil-bullseye"></i> Detalhamento:</h4>
               
-              <span>{gv("detalhamento")}</span>
+              <ValorEditavel as="span" campo="detalhamento" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="campo">
               <h4><i className="uil-bullseye"></i> Objetivo do Plano de Governo Vinculado:</h4>
               
-              <span>{gv("objetivo")}</span>
+              <ValorEditavel as="span" campo="objetivo" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="activity-data" style={{ fontSize: '13px', marginTop: '10px' }}> 
 
             <div className="campo">
               <h4><i className="uil-link"></i> Indicador:</h4>
-              <p>{gv("indicador")}</p>
+              <ValorEditavel as="p" campo="indicador" meta={meta} onChange={handleChange} />
             </div>
         
 
             <div className="campo">
               <h4><i className="uil-link"></i> Unidade de medida:</h4>
-              <span>{gv("un-medida")}</span>
+              <ValorEditavel as="span" campo="un-medida" meta={meta} onChange={handleChange} />
             </div>
           </div>
          </div>
@@ -139,7 +149,7 @@ export default function EditPPALDOModal({
               className="campo_input"
               value={gv("status-2026-1")}
               onChange={(e) => handleChange("status-2026-1", e.target.value)}
-              disabled
+              disabled={!edicaoGeral}
             >
               <option value="">Selecionar</option>
               <option value="Concluída">Concluída</option>
@@ -240,7 +250,7 @@ export default function EditPPALDOModal({
               className="campo_input"
               value={gv("resultado-indicador-2026-1")}
               onChange={(e) => handleChange("resultado-indicador-2026-1", e.target.value)}
-              readOnly
+              readOnly={!edicaoGeral}
           
             />
           </div>
@@ -300,12 +310,12 @@ export default function EditPPALDOModal({
               <div className="activity-data" style={{ fontSize: '13px', marginTop: '10px' }}>
             <div className="campo">
               <label><b>Tipo Meta:</b></label>
-              <span> {gv("tipo-meta")}</span>
+              <ValorEditavel as="span" campo="tipo-meta" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="campo">
               <label><b>Custeio/Investimento:</b></label>
-              <span> {gv("custeio-investimento")}</span>
+              <ValorEditavel as="span" campo="custeio-investimento" meta={meta} onChange={handleChange} />
             </div>
           </div>
 
@@ -314,26 +324,26 @@ export default function EditPPALDOModal({
             
             <div className="campo">
               <label><b>Programa:</b></label> <br/>
-              <span> {gv("programa")}</span>
+              <ValorEditavel as="span" campo="programa" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="campo">
               <label><b>Projeto Atividade:</b></label> <br/>
-              <span> {gv("projeto-atividade")}</span>
+              <ValorEditavel as="span" campo="projeto-atividade" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="campo">
               <label><b>Função:</b></label> <br/>
-              <span> {gv("funcao")}</span>
+              <ValorEditavel as="span" campo="funcao" meta={meta} onChange={handleChange} />
             </div>
             <div className="campo">
               <label><b>Subfunção:</b></label> <br/>
-              <span> {gv("subfuncao")}</span>
+              <ValorEditavel as="span" campo="subfuncao" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="campo">
               <label><b>Meta previamente planejada:</b></label> <br/>
-              <span> {gv("meta-previamente-planejada")}</span>
+              <ValorEditavel as="span" campo="meta-previamente-planejada" meta={meta} onChange={handleChange} />
             </div>
 
            </div>
@@ -342,21 +352,21 @@ export default function EditPPALDOModal({
             
             <div className="campo">
               <label><b>Meta física 2026:</b></label> <br/>
-              <span> {gv("meta-fisica-2026")}</span>
+              <ValorEditavel as="span" campo="meta-fisica-2026" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="campo">
               <label><b>Meta física 2027:</b></label> <br/>
-              <span> {gv("meta-fisica-2027")}</span>
+              <ValorEditavel as="span" campo="meta-fisica-2027" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="campo">
               <label><b>Meta física 2028:</b></label> <br/>
-              <span> {gv("meta-fisica-2028")}</span>
+              <ValorEditavel as="span" campo="meta-fisica-2028" meta={meta} onChange={handleChange} />
             </div>
             <div className="campo">
               <label><b>Meta física 2029:</b></label> <br/>
-              <span> {gv("meta-fisica-2029")}</span>
+              <ValorEditavel as="span" campo="meta-fisica-2029" meta={meta} onChange={handleChange} />
             </div>
            </div>
 
@@ -364,21 +374,21 @@ export default function EditPPALDOModal({
             
             <div className="campo">
               <label><b>Meta financeira 2026:</b></label> <br/>
-              <span> {gv("meta-financeira-2026")}</span>
+              <ValorEditavel as="span" campo="meta-financeira-2026" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="campo">
               <label><b>Meta financeira 2027:</b></label> <br/>
-              <span> {gv("meta-financeira-2027")}</span>
+              <ValorEditavel as="span" campo="meta-financeira-2027" meta={meta} onChange={handleChange} />
             </div>
 
             <div className="campo">
               <label><b>Meta financeira 2028:</b></label> <br/>
-              <span> {gv("meta-financeira-2028")}</span>
+              <ValorEditavel as="span" campo="meta-financeira-2028" meta={meta} onChange={handleChange} />
             </div>
             <div className="campo">
               <label><b>Meta financeira 2029:</b></label> <br/>
-              <span> {gv("meta-financeira-2029")}</span>
+              <ValorEditavel as="span" campo="meta-financeira-2029" meta={meta} onChange={handleChange} />
             </div>
 
             

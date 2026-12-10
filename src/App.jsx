@@ -36,6 +36,16 @@ export default function App() {
             }
           />
 
+          {/* Edição Geral: mesma listagem da Visualização Geral, com todos os campos editáveis */}
+          <Route
+            path="/edicao_geral"
+            element={
+              <ProtectedRoute admin>
+                <VisualizacaoGeral key="edicao-geral" edicaoGeral />
+              </ProtectedRoute>
+            }
+          />
+
           {/* Configuração do sistema (semestre atual e usuários) - SEGOV */}
           <Route
             path="/configuracao"
