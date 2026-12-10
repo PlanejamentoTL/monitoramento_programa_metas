@@ -1,7 +1,7 @@
 import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { MdOutlineExitToApp } from "react-icons/md";
-import { FaUserAlt, FaHouseUser, FaFileAlt, FaGlobeAmericas, FaCog } from "react-icons/fa";
+import { FaUserAlt, FaHouseUser, FaFileAlt, FaGlobeAmericas, FaEdit, FaCog } from "react-icons/fa";
 import { useAuthLocal } from "../context/AuthContextLocal";
 import { ehAdmin } from "../services/usuarios";
 import "../estilos/Home.css";
@@ -10,6 +10,7 @@ import "../estilos/Home.css";
 const LINKS = [
   { rota: "/monitoramento_programa_metas", rotulo: "Atualização de Planos", icone: <FaFileAlt /> },
   { rota: "/visualizacao_geral", rotulo: "Visualização Geral", icone: <FaGlobeAmericas />, admin: true },
+  { rota: "/edicao_geral", rotulo: "Edição Geral", icone: <FaEdit />, admin: true },
   { rota: "/configuracao", rotulo: "Configuração", icone: <FaCog />, admin: true },
 ];
 

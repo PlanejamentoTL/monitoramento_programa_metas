@@ -18,3 +18,24 @@ export const NOMES_SECRETARIAS = {
   "SEINTRA-TT": "Diretoria de Transporte e Trânsito",
   SMAS: "Secretaria de Assistência Social",
 };
+
+// Siglas usadas no campo "secretaria-responsavel" das metas (select da Edição Geral)
+export const SIGLAS_SECRETARIAS = [
+  "CAMARA-MUNICIPAL",
+  "GABINETE",
+  "PREVIDENCIA",
+  "SEDECT",
+  "SEFIRC",
+  "SEGOV",
+  "SEGOV-HAB",
+  "SEINTRA",
+  "SEINTRA-TT",
+  "SEJUVEL",
+  "SEMEA",
+  "SEMEA-AGRO",
+  "SEMEC",
+  "SEMEC-Cultura",
+  "SGI",
+  "SMAS",
+  "SMS",
+];

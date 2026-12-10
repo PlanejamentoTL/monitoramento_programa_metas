@@ -7,6 +7,7 @@ import EditPPALDOModal from './pop-up-ldo-ppa';
 import EditPPAModal from './pop-up-ppa';
 import '../estilos/Home.css';
 import NavBar from "../components/NavBar";
+import { EdicaoGeralProvider } from "../components/EdicaoGeral";
 import Footer from "./footer";
 import PainelMetas from "./PainelMetas";
 import { useDadosMetas, atualizarMeta, camposAlterados, salvarRascunhoMeta, apagarRascunho, metaComRascunho, semRascunho } from "../services/consultas";
@@ -20,7 +21,9 @@ import { isMetaCompleta, temRascunho } from "../utils/metaStatus";
 import { listItems, updateItem, uploadFile } from "../api";
 
 
-export default function visualizacaoGeral() {
+// Também usada pela página "Edição Geral" (edicaoGeral = true): mesma listagem,
+// mas os modais abrem com todos os campos editáveis.
+export default function visualizacaoGeral({ edicaoGeral = false } = {}) {
 
   const { user } = useAuthLocal();
 
@@ -63,8 +66,9 @@ function openModal(row) {
   // recalculada a partir das 5 etapas (soma dos pesos das etapas "Concluída").
   // PPA e LDO não possuem esse campo.
   const temPorcentagem = plano !== "plano-plurianual" && plano !== "ldo-2026";
-  // Se houver rascunho salvo, o modal abre com os valores dele
-  const meta = metaComRascunho(row);
+  // Se houver rascunho salvo, o modal abre com os valores dele. Na Edição Geral
+  // o administrador edita os dados oficiais (o rascunho da secretaria é mantido).
+  const meta = edicaoGeral ? semRascunho(row) : metaComRascunho(row);
   const inicial = temPorcentagem
     ? { ...meta, "porcentagem-execucao": calcularPorcentagemExecucao(meta) }
     : meta;
@@ -149,9 +153,18 @@ async function onSave() {
     const original = rows.find((r) => r.id === selected.id) || {};
     const dadosAtualizados = {
       ...camposAlterados(original, selected),
-      ...apagarRascunho(),
-      "data-ultima-atualizacao": new Date().toLocaleString("pt-BR"),
-      "responsavel-ultima-atualizacao": user.nome || "Anônimo",
+      ...(edicaoGeral ? {} : apagarRascunho()),
+      // Na Edição Geral o administrador não substitui a última atualização / o
+      // responsável da secretaria: a edição fica registrada em campos próprios
+      ...(edicaoGeral
+        ? {
+            "data-edicao-geral": new Date().toLocaleString("pt-BR"),
+            "responsavel-edicao-geral": user.nome || "Anônimo",
+          }
+        : {
+            "data-ultima-atualizacao": new Date().toLocaleString("pt-BR"),
+            "responsavel-ultima-atualizacao": user.nome || "Anônimo",
+          }),
     };
 
     console.log("Verificando link antes de salvar:", dadosAtualizados["documentos-comprobatorios"]);
@@ -160,7 +173,11 @@ async function onSave() {
 
     /*Para que a lista de metas na tela atualize sem precisar dar reload*/
     setRows(prevRows => 
-      prevRows.map(item => item.id === selected.id ? semRascunho({ ...item, ...dadosAtualizados }) : item)
+      prevRows.map(item => {
+        if (item.id !== selected.id) return item;
+        const atualizado = { ...item, ...dadosAtualizados };
+        return edicaoGeral ? atualizado : semRascunho(atualizado);
+      })
     );
    
       alert("Atualizado com sucesso!");
@@ -433,6 +450,7 @@ async function onSave() {
        
 
 
+        <EdicaoGeralProvider ativo={edicaoGeral}>
         <EditPGModal
   isOpen={isModalOpen}
   meta={selected}
@@ -486,6 +504,7 @@ async function onSave() {
   uploadParaDrive={uploadParaDrive}
   
 />
+        </EdicaoGeralProvider>
 
     </section>
     

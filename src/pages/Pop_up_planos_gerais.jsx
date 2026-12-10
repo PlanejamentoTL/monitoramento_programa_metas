@@ -1,6 +1,7 @@
 // components/EditPGModal.jsx
 import React, { useMemo, useState } from "react";
 import { MdClose, MdSave, MdDescription } from "react-icons/md";
+import { useEdicaoGeral, ValorEditavel, CampoSecretaria } from "../components/EdicaoGeral";
 import '../estilos/pop-up.css';
 import { PERIODO_ATUAL } from "../config/periodoAtual";
 import EtapasMeta from "../components/EtapasMeta";
@@ -29,6 +30,7 @@ export default function EditPlanosGeraisModal({
    uploadParaDrive,
   plano,
 }) {
+  const edicaoGeral = useEdicaoGeral(); // página "Edição Geral": tudo editável
 
   const [aviso, setAviso] = useState(null);
   if (!isOpen) return null;
@@ -107,6 +109,11 @@ export default function EditPlanosGeraisModal({
   ];
 
   function handleSave() {
+    // Edição Geral: salva direto, sem verificar campos obrigatórios
+    if (edicaoGeral) {
+      onSave?.();
+      return;
+    }
     const resultado = validarMeta(meta, { campos: camposObrigatorios });
     if (!resultado.ok) {
       setAviso(resultado);
@@ -133,15 +140,17 @@ export default function EditPlanosGeraisModal({
             >
               <MdSave /> {loading ? "Salvando..." : "Salvar Alterações"}
             </button>
-            <button
-              className="btn-rascunho"
-              type="button"
-              onClick={onSaveDraft}
-              disabled={loading || loadingDraft}
-              title="Registra o que foi preenchido sem enviar a meta"
-            >
-              <MdDescription /> {loadingDraft ? "Registrando..." : "Registrar Rascunho"}
-            </button>
+            {!edicaoGeral && (
+              <button
+                className="btn-rascunho"
+                type="button"
+                onClick={onSaveDraft}
+                disabled={loading || loadingDraft}
+                title="Registra o que foi preenchido sem enviar a meta"
+              >
+                <MdDescription /> {loadingDraft ? "Registrando..." : "Registrar Rascunho"}
+              </button>
+            )}
             <button className="button_close" type="button" onClick={onClose}>
            
                 <MdClose />
@@ -152,23 +161,19 @@ export default function EditPlanosGeraisModal({
 
         {/* Conteúdo rolagem */}
         <div className="popup-content">
+          <CampoSecretaria meta={meta} onChange={handleChange} />
           <br />
           <br />
 
           <div className="destaque">
 
             <div className="descricao">
-              <h1 id="campo_numero">
-                {gv("numero")}
-              </h1>
+              <ValorEditavel as="h1" campo="numero" meta={meta} onChange={handleChange} id="campo_numero" />
               <h1 className="descricao" >
                 -
               </h1>
              
-              <h3
-                id="campo_descricao2">
-                {gv("meta")}
-              </h3>
+              <ValorEditavel as="h3" campo="meta" meta={meta} onChange={handleChange} id="campo_descricao2" />
             </div>
 
             <div className="campo">
@@ -177,10 +182,7 @@ export default function EditPlanosGeraisModal({
                 Detalhamento:
               </h4>
               <br />
-              <span
-                id="campo_objetivo_meta2">
-                {gv("detalhamento")}
-              </span>
+              <ValorEditavel as="span" campo="detalhamento" meta={meta} onChange={handleChange} id="campo_objetivo_meta2" />
             </div>
 
           
@@ -191,9 +193,7 @@ export default function EditPlanosGeraisModal({
                 Vinculados:
               </h4>
           
-              <span id="campo_ods_meta2" >
-              {gv("ods-vinculados")}
-              </span>
+              <ValorEditavel as="span" campo="ods-vinculados" meta={meta} onChange={handleChange} id="campo_ods_meta2" />
             </div>
 
 
@@ -249,7 +249,7 @@ export default function EditPlanosGeraisModal({
                     className="campo_input"
                     value={gv(`status-${s}`)}
                     onChange={(e) => handleChange(`status-${s}`, e.target.value)}
-                    disabled={s !== PERIODO_ATUAL}
+                    disabled={!edicaoGeral && s !== PERIODO_ATUAL}
                   >
                     <option value="">Selecionar</option>
                     {STATUS.map((st) => (
@@ -293,7 +293,7 @@ export default function EditPlanosGeraisModal({
                   className="campo_input"
                   value={gv(`resultado-indicador-${s}`)}
                   onChange={(e) => handleChange(`resultado-indicador-${s}`, e.target.value)}
-                  readOnly={s !== PERIODO_ATUAL}
+                  readOnly={!edicaoGeral && s !== PERIODO_ATUAL}
                 />
               </div>
             ))}

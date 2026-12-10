@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useEdicaoGeral } from "./EdicaoGeral";
 import {
   NUMEROS_ETAPAS,
   STATUS_ETAPA,
@@ -54,6 +55,7 @@ function CampoPrevisao({ id, valor, onChange, disabled = false }) {
 // atualizarPorcentagem: quando true, ao mudar o status de uma etapa recalcula
 // "porcentagem-execucao" como a soma dos pesos das etapas "Concluída".
 export default function EtapasMeta({ meta = {}, onChangeField, atualizarPorcentagem = false }) {
+  const edicaoGeral = useEdicaoGeral(); // Edição Geral: descrição, peso e etapas sempre editáveis
   const gv = (k) => meta?.[k] ?? "";
 
   const continuidade = ehContinuidade(meta);
@@ -155,12 +157,20 @@ export default function EtapasMeta({ meta = {}, onChangeField, atualizarPorcenta
             <div className="etapa-campos">
               <div className="etapa-campo etapa-descricao">
                 <label>Descrição:</label>
-                <span>{gv(kDescricao) || "—"}</span>
+                {edicaoGeral ? (
+                  <input className="campo_input" value={gv(kDescricao)} onChange={(e) => onChangeField?.(kDescricao, e.target.value)} />
+                ) : (
+                  <span>{gv(kDescricao) || "—"}</span>
+                )}
               </div>
 
               <div className="etapa-campo etapa-peso">
                 <label>Peso:</label>
-                <span>{formatarPeso(gv(kPeso))}</span>
+                {edicaoGeral ? (
+                  <input className="campo_input" value={gv(kPeso)} onChange={(e) => onChangeField?.(kPeso, e.target.value)} />
+                ) : (
+                  <span>{formatarPeso(gv(kPeso))}</span>
+                )}
               </div>
 
               <div className="etapa-campo">
@@ -169,7 +179,7 @@ export default function EtapasMeta({ meta = {}, onChangeField, atualizarPorcenta
                   id={`previsao-etapa${n}`}
                   valor={gv(kPrevisao)}
                   onChange={(v) => onChangeField?.(kPrevisao, v)}
-                  disabled={continuidade}
+                  disabled={continuidade && !edicaoGeral}
                 />
               </div>
 
@@ -181,7 +191,7 @@ export default function EtapasMeta({ meta = {}, onChangeField, atualizarPorcenta
                   style={CORES_STATUS[status] ? { background: CORES_STATUS[status] } : undefined}
                   value={STATUS_ETAPA.includes(status) || status === TRACO ? status : ""}
                   onChange={(e) => handleStatus(kStatus, e.target.value)}
-                  disabled={continuidade}
+                  disabled={continuidade && !edicaoGeral}
                 >
                   {continuidade && <option value={TRACO}>{TRACO}</option>}
                   <option value="" disabled>
