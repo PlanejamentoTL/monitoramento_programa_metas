@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { MdClose, MdSave, MdDescription } from "react-icons/md";
+import { MdClose, MdSave, MdDescription, MdDelete } from "react-icons/md";
 import { useEdicaoGeral, ValorEditavel, CampoSecretaria } from "../components/EdicaoGeral";
 import "../estilos/pop-up.css";
 import { PERIODO_ATUAL } from "../config/periodoAtual";
@@ -17,6 +17,8 @@ export default function EditPPALDOModal({
   onSave,
   onSaveDraft,
   loadingDraft = false,
+  onDelete,
+  loadingDelete = false,
   uploadParaDrive,
 }) {
   const edicaoGeral = useEdicaoGeral(); // página "Edição Geral": tudo editável
@@ -68,11 +70,22 @@ export default function EditPPALDOModal({
         <div className="popup-header">
           <h2>Editar Dados - LDO</h2>
           <div className="popup-header-acoes">
+            {edicaoGeral && onDelete && (
+              <button
+                className="btn-excluir-meta"
+                type="button"
+                onClick={onDelete}
+                disabled={loading || loadingDelete}
+                title="Exclui a meta do banco de dados"
+              >
+                <MdDelete /> {loadingDelete ? "Excluindo..." : "Excluir meta"}
+              </button>
+            )}
             <button
               className="btn-salvar-header"
               type="button"
               onClick={handleSave}
-              disabled={loading || loadingDraft}
+              disabled={loading || loadingDraft || loadingDelete}
               title="Valida e envia a meta"
             >
               <MdSave /> {loading ? "Salvando..." : "Salvar Alterações"}

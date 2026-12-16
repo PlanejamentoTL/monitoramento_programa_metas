@@ -218,6 +218,14 @@
   cursor: pointer; font-size: 0.95rem;
 }
 .btn-salvar-header:disabled { opacity: .5; cursor: default; }
+.btn-excluir-meta {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  height: 40px; padding: 0 14px;
+  background: #fff; color: #dc3545; border: 1px solid #dc3545; border-radius: 4px; /* = botão X (10% de 40px) */
+  cursor: pointer; font-size: 0.95rem;
+}
+.btn-excluir-meta:hover:not(:disabled) { background: #dc3545; color: #fff; }
+.btn-excluir-meta:disabled { opacity: .5; cursor: default; }
 
 /* Edição Geral: campos que normalmente são só leitura */
 .campo-edicao-geral { width: 100%; box-sizing: border-box; font: inherit; }
