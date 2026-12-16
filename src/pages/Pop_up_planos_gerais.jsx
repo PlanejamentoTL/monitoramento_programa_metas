@@ -1,6 +1,6 @@
 // components/EditPGModal.jsx
 import React, { useMemo, useState } from "react";
-import { MdClose, MdSave, MdDescription } from "react-icons/md";
+import { MdClose, MdSave, MdDescription, MdDelete } from "react-icons/md";
 import { useEdicaoGeral, ValorEditavel, CampoSecretaria } from "../components/EdicaoGeral";
 import '../estilos/pop-up.css';
 import { PERIODO_ATUAL } from "../config/periodoAtual";
@@ -27,6 +27,8 @@ export default function EditPlanosGeraisModal({
   onSave,
   onSaveDraft,
   loadingDraft = false,
+  onDelete,
+  loadingDelete = false,
    uploadParaDrive,
   plano,
 }) {
@@ -131,11 +133,22 @@ export default function EditPlanosGeraisModal({
         <div className="popup-header">
           <h2>Editar Dados - Planos gerais</h2>
           <div className="popup-header-acoes">
+            {edicaoGeral && onDelete && (
+              <button
+                className="btn-excluir-meta"
+                type="button"
+                onClick={onDelete}
+                disabled={loading || loadingDelete}
+                title="Exclui a meta do banco de dados"
+              >
+                <MdDelete /> {loadingDelete ? "Excluindo..." : "Excluir meta"}
+              </button>
+            )}
             <button
               className="btn-salvar-header"
               type="button"
               onClick={handleSave}
-              disabled={loading || loadingDraft}
+              disabled={loading || loadingDraft || loadingDelete}
               title="Valida e envia a meta"
             >
               <MdSave /> {loading ? "Salvando..." : "Salvar Alterações"}

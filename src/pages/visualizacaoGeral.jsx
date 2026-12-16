@@ -10,7 +10,7 @@ import NavBar from "../components/NavBar";
 import { EdicaoGeralProvider } from "../components/EdicaoGeral";
 import Footer from "./footer";
 import PainelMetas from "./PainelMetas";
-import { useDadosMetas, atualizarMeta, camposAlterados, salvarRascunhoMeta, apagarRascunho, metaComRascunho, semRascunho } from "../services/consultas";
+import { useDadosMetas, atualizarMeta, camposAlterados, salvarRascunhoMeta, apagarRascunho, excluirMeta, metaComRascunho, semRascunho } from "../services/consultas";
 import { calcularPorcentagemExecucao } from "../utils/etapas";
 import { PERIODO_ATUAL } from "../config/periodoAtual";
 import { FaCheckCircle, FaExclamationTriangle } from "react-icons/fa";
@@ -36,6 +36,7 @@ export default function visualizacaoGeral({ edicaoGeral = false } = {}) {
   const [selected, setSelected] = useState({});
   const [saving, setSaving] = useState(false);
   const [salvandoRascunho, setSalvandoRascunho] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const [plano, setPlano] = useState("plano-governo");
   const [secretariaFiltro, setSecretariaFiltro] = useState("Todas");
 
@@ -116,6 +117,22 @@ function openModal(row) {
       alert("Erro ao salvar rascunho: " + error.message);
     } finally {
       setSalvandoRascunho(false);
+    }
+  }
+
+  // Edição Geral: exclui a meta do banco de dados
+  async function onDelete() {
+    if (!window.confirm("Tem certeza que deseja excluir a meta?")) return;
+    try {
+      setExcluindo(true);
+      await excluirMeta(plano, selected.id);
+      setRows((prevRows) => prevRows.filter((item) => item.id !== selected.id));
+      closeModal();
+    } catch (error) {
+      console.error("Erro ao excluir meta:", error);
+      alert("Erro ao excluir meta: " + error.message);
+    } finally {
+      setExcluindo(false);
     }
   }
 
@@ -458,6 +475,8 @@ async function onSave() {
   onClose={fecharModalConfirmando}
   onSaveDraft={onSaveDraft}
   loadingDraft={salvandoRascunho}
+  onDelete={edicaoGeral ? onDelete : undefined}
+  loadingDelete={excluindo}
   onChangeField={onChangeField}
   onSave={onSave}
   uploadParaDrive={uploadParaDrive}
@@ -471,6 +490,8 @@ async function onSave() {
   onClose={fecharModalConfirmando}
   onSaveDraft={onSaveDraft}
   loadingDraft={salvandoRascunho}
+  onDelete={edicaoGeral ? onDelete : undefined}
+  loadingDelete={excluindo}
   onChangeField={onChangeField}
   onSave={onSave}
   uploadParaDrive={uploadParaDrive}
@@ -485,6 +506,8 @@ async function onSave() {
   onClose={fecharModalConfirmando}
   onSaveDraft={onSaveDraft}
   loadingDraft={salvandoRascunho}
+  onDelete={edicaoGeral ? onDelete : undefined}
+  loadingDelete={excluindo}
   onChangeField={onChangeField}
   onSave={onSave}
   uploadParaDrive={uploadParaDrive}
@@ -499,6 +522,8 @@ async function onSave() {
   onClose={fecharModalConfirmando}
   onSaveDraft={onSaveDraft}
   loadingDraft={salvandoRascunho}
+  onDelete={edicaoGeral ? onDelete : undefined}
+  loadingDelete={excluindo}
   onChangeField={onChangeField}
   onSave={onSave}
   uploadParaDrive={uploadParaDrive}

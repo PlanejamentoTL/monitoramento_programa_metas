@@ -7,6 +7,7 @@ import {
   updateDoc,
   where,
   deleteField,
+  deleteDoc,
 } from "firebase/firestore";
 import { useEffect, useState } from "react";
 
@@ -118,4 +119,9 @@ export function semRascunho(row = {}) {
   const r = { ...row };
   CAMPOS_RASCUNHO.forEach((k) => delete r[k]);
   return r;
+}
+
+// Exclui a meta (documento inteiro) do banco. Usado apenas na Edição Geral.
+export async function excluirMeta(plano, id) {
+  await deleteDoc(doc(db, plano, id));
 }
